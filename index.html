@@ -523,7 +523,7 @@ body{padding-left:15px;padding-right:15px}
 const ADMIN_USERNAME = "admin_username";        // @ belgisiz, o'zingizning username
 const API = (function(){                           // server manzili: havoladagi ?api= (GitHub Pages uchun)
   const a = new URLSearchParams(location.search).get("api") || "";
-  return /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(a) ? a : "";
+  return /^https:\/\/[a-z0-9-]+\.(trycloudflare\.com|ngrok-free\.app|ngrok-free\.dev|ngrok\.app|ngrok\.dev)$/.test(a) ? a : "";
 })();
 const COMMISSION = 0.20;
 const PRICE_TAIL = 0.04;                         // skin e'lon narxiga qo'shiladigan kasr (server.py dagi PRICE_TAIL bilan bir xil)
@@ -552,8 +552,8 @@ const PRIZES = [                                 // baraban (k/v server.py dagi 
   {k:"gold",  v:20,  t:"20 G",  i:COIN, c:"r-b", w:15},
   {k:"gold",  v:50,  t:"50 G",  i:COIN, c:"r-p", w:8},
   {k:"gold",  v:100, t:"100 G", i:COIN, c:"r-g", w:3},
-  {k:"bonus", v:20,  t:"Bonus +20 G",  i:"🎁", c:"r-b", w:30},
-  {k:"bonus", v:10,  t:"Bonus +10 G",  i:"🎁", c:"",    w:44}
+  {k:"som",   v:1500, t:"1500 S", i:"💰", c:"r-b", w:30},
+  {k:"som",   v:1000, t:"1000 S", i:"💰", c:"",    w:44}
 ];
 /* =============================================================== */
 
@@ -569,7 +569,7 @@ const $ = id => document.getElementById(id);
 const QP = new URLSearchParams(location.search);
 async function api(path, body){
   const r = await fetch(API+path, {method: body?"POST":"GET",
-    headers:{"Content-Type":"application/json","X-Init-Data":tg.initData||"","X-Uid":QP.get("u")||"","X-Sig":QP.get("s")||""},
+    headers:{"Content-Type":"application/json","ngrok-skip-browser-warning":"1","X-Init-Data":tg.initData||"","X-Uid":QP.get("u")||"","X-Sig":QP.get("s")||""},
     body: body?JSON.stringify(body):undefined});
   const j = await r.json().catch(()=>({}));
   if(!r.ok){ const e = new Error(j.error||"Xatolik"); e.data = j; throw e; }
@@ -578,7 +578,7 @@ async function api(path, body){
 
 async function apiForm(path, fd){
   const r = await fetch(API+path, {method:"POST",
-    headers:{"X-Init-Data":tg.initData||"","X-Uid":QP.get("u")||"","X-Sig":QP.get("s")||""}, body:fd});
+    headers:{"ngrok-skip-browser-warning":"1","X-Init-Data":tg.initData||"","X-Uid":QP.get("u")||"","X-Sig":QP.get("s")||""}, body:fd});
   const j = await r.json().catch(()=>({}));
   if(!r.ok) throw new Error(j.error||"Xatolik");
   return j;
@@ -749,7 +749,7 @@ function renderHist(){
   el.innerHTML = h.map(x=>{
     if(x.type==="topup"){ const b = bd[x.st==="ok"?"ok":x.st]||bd.wait;
       return `<div class="row"><div class="ic">💳</div><div class="t"><b>To'ldirish +${fmt(x.amount)} so'm</b><small>${dt(x.ts)}</small></div><span class="badge ${b[1]}">${x.st==="ok"?"Tasdiqlandi":b[0]}</span></div>`; }
-    if(x.type==="spin") return `<div class="row"><div class="ic">🎰</div><div class="t"><b>Baraban: ${x.kind==="bonus" ? "+"+x.prize+" G bonus" : x.prize+" G"}</b><small>${dt(x.ts)} · ${x.code}</small></div></div>`;
+    if(x.type==="spin") return `<div class="row"><div class="ic">🎰</div><div class="t"><b>Baraban: ${x.kind==="som" ? "+"+x.prize+" S" : x.kind==="bonus" ? "+"+x.prize+" G bonus" : x.prize+" G"}</b><small>${dt(x.ts)} · ${x.code}</small></div></div>`;
     const b = bd[x.st]||bd.wait;
     return `<div class="row"><div class="ic">${COIN}</div><div class="t"><b>${x.gold} gold${x.bg ? " +"+x.bg+" bonus" : ""} · ${fmt(x.sum)} so'm</b><small>${dt(x.ts)} · ID ${x.id}</small></div><span class="badge ${b[1]}">${b[0]}</span></div>`;
   }).join("");
@@ -853,7 +853,9 @@ $("spin").onclick = async () => {
   }));
   setTimeout(()=>{
     $("mIcon").innerHTML = win.i; $("mTitle").textContent = win.t;
-    $("mText").textContent = win.k==="bonus"
+    $("mText").textContent = win.k==="som"
+      ? "Pul balansingizga qo'shildi! Undan gold sotib olishda foydalanishingiz mumkin."
+      : win.k==="bonus"
       ? `Keyingi xaridingizda qo'shimcha +${win.v} gold olasiz (xarid qancha bo'lsa ham)! Bonus Gold bo'limida ko'rinadi.`
       : "Tabriklaymiz! Admin yutug'ingizni yuboradi. Standoff 2 ID ingiz Profil bo'limida saqlangan bo'lsin 😉";
     $("modal").classList.add("on"); hap("heavy");
@@ -1021,13 +1023,13 @@ loadMe();
     let off = h >= 1 && h < 10;                            // 01:00 - 10:00 yopiq
     if(!off){
       try{
-        const r = await fetch(API + "/api/me", {cache:"no-store", signal:AbortSignal.timeout(10000)});
+        const r = await fetch(API + "/api/me", {cache:"no-store", headers:{"ngrok-skip-browser-warning":"1"}, signal:AbortSignal.timeout(10000)});
         off = r.status >= 500 || r.status === 404;         // server o'chgan
       }catch(e){ off = true; }
     }
     box.style.display = off ? "flex" : "none";
   }
-  check(); setInterval(check, 20000);
+  check(); setInterval(check, 300000);   // 5 daqiqada bir (ngrok limiti tejaladi)
 })();
 </script>
 <svg id="glS" aria-hidden="true"></svg>
