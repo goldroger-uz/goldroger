@@ -1020,13 +1020,17 @@ loadMe();
   const box = document.getElementById("closed");
   async function check(){
     const h = (new Date().getUTCHours() + 5) % 24;        // Toshkent vaqti
-    let off = h >= 1 && h < 10;                            // 01:00 - 10:00 yopiq
-    if(!off){
-      try{
-        const r = await fetch(API + "/api/me", {cache:"no-store", headers:{"ngrok-skip-browser-warning":"1"}, signal:AbortSignal.timeout(10000)});
-        off = r.status >= 500 || r.status === 404;         // server o'chgan
-      }catch(e){ off = true; }
-    }
+    const night = h >= 1 && h < 10;                        // 01:00 - 10:00 yopiq (admindan tashqari)
+    let off = false;
+    try{
+      const r = await fetch(API + "/api/me", {cache:"no-store", signal:AbortSignal.timeout(10000),
+        headers:{"ngrok-skip-browser-warning":"1","X-Init-Data":tg.initData||"","X-Uid":QP.get("u")||"","X-Sig":QP.get("s")||""}});
+      off = r.status >= 500 || r.status === 404;           // server o'chgan
+      if(!off && night){
+        const me = await r.json().catch(()=>({}));
+        off = !(r.ok && me.admin);                         // tunda faqat admin kiradi
+      }
+    }catch(e){ off = true; }
     box.style.display = off ? "flex" : "none";
   }
   check(); setInterval(check, 300000);   // 5 daqiqada bir (ngrok limiti tejaladi)
