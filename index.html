@@ -78,6 +78,8 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}input::-webkit
 #nav a[aria-current] .nico{transform:translateY(-5px) scale(1.22);filter:brightness(1.08) drop-shadow(0 0 7px rgba(255,185,46,.75)) drop-shadow(0 3px 3px #000)}
 #nav a:active .nico{transform:scale(.9)}
 #snow{position:fixed;inset:0;width:100%;height:100%;z-index:55;pointer-events:none}
+.wm{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:2px;width:100%}.wm img{margin:0}.wm>:first-child{justify-self:end;letter-spacing:.13em;margin-right:-.13em}.wm>:last-child{justify-self:start}
+[data-page="asosiy"] .wm .pirate-wordmark{font-size:min(34px,8.6vw)}[data-page="asosiy"] .wm img{width:min(96px,24.6vw);height:min(96px,24.6vw)}
 .hat{position:absolute;z-index:21;width:122px;max-width:none;left:50%;top:-47px;transform:translateX(-49%) rotate(-5deg);transform-origin:50% 90%;filter:drop-shadow(0 4px 5px rgba(0,0,0,.65));pointer-events:none}
 
 </style>
@@ -103,7 +105,7 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}input::-webkit
 </div>
 
 <div class="absolute bottom-3 left-0 right-0 px-page-margin flex flex-col items-center text-center gap-gutter-xs">
-<h1 aria-label="GOLD ROGER" class="flex items-center justify-center gap-1.5 leading-none">
+<h1 aria-label="GOLD ROGER" class="wm leading-none">
 <span class="pirate-wordmark text-[34px] uppercase">GOLD</span>
 <img alt="Gold Roger asl logotipi" class="skull-glow w-24 h-24 object-contain shrink-0 -mx-1" data-i="logo"/>
 <span class="pirate-wordmark text-[34px] uppercase">ROGER</span>
@@ -523,7 +525,7 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}input::-webkit
 </a>
 </div>
 <div class="relative -mt-16 px-page-margin flex flex-col items-center text-center gap-gutter-xs">
-<div class="flex items-center justify-center gap-1.5 leading-none">
+<div class="wm leading-none">
 <span class="pirate-wordmark text-[28px] uppercase">GOLD</span>
 <img alt="Gold Roger asl logotipi" class="skull-glow w-16 h-16 object-contain shrink-0 -mx-0.5" data-i="logo"/>
 <span class="pirate-wordmark text-[28px] uppercase">ROGER</span>
@@ -1302,12 +1304,14 @@ function letterAva(name){
   const L = esc(([...String(name)][0]||"G").toUpperCase());
   return "data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><defs><radialGradient id="a" cy=".35"><stop stop-color="#5a3c0c"/><stop offset="1" stop-color="#0b0704"/></radialGradient></defs><rect width="96" height="96" fill="url(#a)"/><text x="48" y="65" text-anchor="middle" font-family="Montserrat,Arial,sans-serif" font-weight="900" font-size="48" fill="#FFB92E">${L}</text></svg>`);
 }
-let avaDone = "";
+let avaDone = "", AVA_OK = false;
 function renderAva(name){
-  const want = u?.photo_url || name; if(avaDone === want) return; avaDone = want;
-  const put = s => $$("[data-ava]").forEach(x => x.src = s);
-  put(letterAva(name));
-  if(u?.photo_url){ const im = new Image(); im.onload = () => put(u.photo_url); im.src = u.photo_url; }
+  const want = (me?.ava||"")+"|"+(u?.photo_url||"")+"|"+name; if(avaDone === want) return; avaDone = want;
+  const put = s => { if(avaDone === want) $$("[data-ava]").forEach(x => x.src = s); };
+  if(!AVA_OK) put(letterAva(name));
+  const tg = () => { if(u?.photo_url){ const im = new Image(); im.onload = () => { AVA_OK = true; put(u.photo_url); }; im.src = u.photo_url; } };
+  if(!me?.ava) return tg();
+  getAva(me.ava).then(s => { if(s){ AVA_OK = true; put(s); } else tg(); });      // rasmni bot orqali olamiz
 }
 async function loadMe(){
   try{ me = await api("/api/me"); lastErr = ""; if(!langPicked && RU && me.lang === "ru" && lang !== "ru"){ langPicked = true; setLang("ru"); } }
@@ -1588,9 +1592,12 @@ async function doSpin(byCoin){
 $("mainSpinBtn").onclick = () => doSpin(); $("centerSpinBtn").onclick = () => doSpin(!$("promoInput").value.trim() && me?.coins >= (me?.coins_need||8));
 $("promoInput").onkeydown = e => { if(e.key === "Enter") doSpin(); };
 const AVA = new Map();                            // yutganlarning profil rasmlari (bir marta yuklanadi)
+function getAva(k){
+  if(!AVA.has(k)) AVA.set(k, fetch(API+"/api/ava/"+k, {headers:HEAD()}).then(async r => r.status === 200 && /^image/.test(r.headers.get("content-type")||"") ? URL.createObjectURL(await r.blob()) : "").catch(() => ""));
+  return AVA.get(k);
+}
 async function winAva(k){
-  if(!k) return; if(!AVA.has(k)) AVA.set(k, fetch(API+"/api/ava/"+k, {headers:HEAD()}).then(async r => r.status === 200 && /^image/.test(r.headers.get("content-type")||"") ? URL.createObjectURL(await r.blob()) : "").catch(() => ""));
-  const src = await AVA.get(k); if(src) $$(`[data-wa="${k}"]`).forEach(x => x.src = src);
+  if(!k) return; const src = await getAva(k); if(src) $$(`[data-wa="${k}"]`).forEach(x => x.src = src);
 }
 let winsKey = "";
 function renderWins(){
